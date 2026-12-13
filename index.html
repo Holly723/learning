@@ -109,6 +109,7 @@
   .field .nums input::-webkit-outer-spin-button,
   .field .nums input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   .field .nums input:focus{box-shadow:0 0 0 2px var(--green) inset}
+  .field .nums input.clamp{box-shadow:0 0 0 2px var(--amber) inset;transition:box-shadow .2s}
   .field .nums span{font-size:13px;color:var(--ink3)}
   .field .nums i{font-style:normal;color:var(--ink3);font-size:13px}
   .mini{
@@ -600,19 +601,39 @@ $('#btnFull').addEventListener('click', function () {
 ['#rH', '#rM', '#wH', '#wM'].forEach(function (s) {
   $(s).addEventListener('input', compute);
 });
+
+// 数字框：点进去就全选，打字直接替换掉原来的 0；失焦后把 0 时 75 分这类规整成 1 时 15 分
+[['#rH', '#rM'], ['#wH', '#wM']].forEach(function (pair) {
+  pair.forEach(function (sel) {
+    const el = $(sel), h = $(pair[0]), m = $(pair[1]);
+    const all = function () { try { el.select(); } catch (e) {} };
+    el.addEventListener('focus', all);
+    el.addEventListener('click', all);
+    el.addEventListener('blur', function () {
+      setMin(h, m, toMin(h.value, m.value));
+      compute();
+    });
+  });
+});
 $('#btnCalc').addEventListener('click', function () {
   compute();
   $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 // ===================== 计算与渲染 =====================
+function flash(el) {
+  if (!el) return;
+  el.classList.add('clamp');
+  setTimeout(function () { el.classList.remove('clamp'); }, 700);
+}
+
 function compute() {
   const T = state.T;
   const cap = T * state.params.wet;
   let R = toMin($('#rH').value, $('#rM').value);
   let w = toMin($('#wH').value, $('#wM').value);
-  if (R > T) { R = T; setMin($('#rH'), $('#rM'), T); }
-  if (w > cap) { w = cap; setMin($('#wH'), $('#wM'), cap); }
+  if (R > T) { R = T; setMin($('#rH'), $('#rM'), T); flash($('#rH')); }        // 超上限就夹回去，并闪一下
+  if (w > cap) { w = cap; setMin($('#wH'), $('#wM'), cap); flash($('#wH')); }
 
   state.baseTs = Date.now();
   state.fired.clear();
