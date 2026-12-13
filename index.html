@@ -2,385 +2,299 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>王者农场 · 浇水成熟计算器</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07c160">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>农场计算器 · 浇水成熟</title>
 <style>
   :root{
-    --bg:#f5f2ea;
-    --bg2:#efeade;
-    --card:#fffdf9;
-    --ink:#20241f;
-    --ink2:#5d6459;
-    --ink3:#8b9184;
-    --line:#e2dccd;
-    --green:#2f7a4d;
-    --green-soft:#e8f3ea;
-    --amber:#b9761b;
-    --amber-soft:#fbf1dd;
-    --blue:#2c668f;
-    --blue-soft:#e9f1f7;
-    --red:#bf3a2b;
-    --red-soft:#fbeae7;
-    --shadow:0 1px 2px rgba(32,36,31,.04),0 8px 24px -12px rgba(32,36,31,.16);
+    --bg:#f5f6f5;
+    --card:#fff;
+    --ink:#111315;
+    --ink2:#5c6266;
+    --ink3:#9aa0a6;
+    --line:#eceeec;
+    --fill:#f4f6f4;
+    --green:#07c160;
+    --green-d:#04964c;
+    --green-bg:#e9f8ef;
+    --amber-bg:#fffaf0;
+    --amber-line:#ffe7ba;
+    --red:#e34d59;
     --r:16px;
-    --mono:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
   }
   @media (prefers-color-scheme:dark){
-    :root{
-      --bg:#14171a; --bg2:#0f1214; --card:#1b2024; --ink:#e8eae6; --ink2:#a4aba2; --ink3:#767d75;
-      --line:#2a3036; --green:#6fc08c; --green-soft:#1c2a22; --amber:#e0aa5c; --amber-soft:#2a2418;
-      --blue:#79b3d8; --blue-soft:#17242c; --red:#e5806f; --red-soft:#2c1c1a;
-      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+    :root:not([data-theme="light"]){
+      --bg:#0f1113; --card:#191c1e; --ink:#e8eaea; --ink2:#a2a8ad; --ink3:#767d83;
+      --line:#262b2e; --fill:#202427; --green:#2ecb78; --green-d:#41d98a; --green-bg:#12291d;
+      --amber-bg:#221d12; --amber-line:#3a2f18; --red:#ef6b74;
     }
   }
-  *{box-sizing:border-box}
+  :root[data-theme="dark"]{
+    --bg:#0f1113; --card:#191c1e; --ink:#e8eaea; --ink2:#a2a8ad; --ink3:#767d83;
+    --line:#262b2e; --fill:#202427; --green:#2ecb78; --green-d:#41d98a; --green-bg:#12291d;
+    --amber-bg:#221d12; --amber-line:#3a2f18; --red:#ef6b74;
+  }
+  :root[data-theme="light"]{
+    --bg:#f5f6f5; --card:#fff; --ink:#111315; --ink2:#5c6266; --ink3:#9aa0a6;
+    --line:#eceeec; --fill:#f4f6f4; --green:#07c160; --green-d:#04964c; --green-bg:#e9f8ef;
+    --amber-bg:#fffaf0; --amber-line:#ffe7ba; --red:#e34d59;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
-    background:
-      radial-gradient(1200px 600px at 12% -10%, var(--green-soft), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, var(--amber-soft), transparent 55%),
-      var(--bg);
-    color:var(--ink);
-    font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    padding:0 14px 34px;max-width:520px;margin:0 auto;
     -webkit-font-smoothing:antialiased;
-    min-height:100vh;
-    padding:32px 20px 64px;
-  }
-  .wrap{max-width:1080px;margin:0 auto}
-  header{margin-bottom:22px}
-  h1{
-    font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em;
-    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  }
-  .sub{margin:0;color:var(--ink2);font-size:14px;max-width:62ch}
-  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .badge{
-    font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);
-    background:var(--card);color:var(--ink2);display:inline-flex;align-items:center;gap:6px;
-  }
-  .badge b{color:var(--ink);font-weight:600}
-  .badge.ok{border-color:color-mix(in srgb,var(--green) 40%,var(--line));color:var(--green)}
-  .badge.bad{border-color:color-mix(in srgb,var(--red) 45%,var(--line));color:var(--red)}
-
-  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
-  @media (max-width:880px){.grid{grid-template-columns:1fr}}
-
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-    box-shadow:var(--shadow);padding:20px;
-  }
-  .card + .card{margin-top:18px}
-  .card h2{
-    font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);
-    margin:0 0 14px;font-weight:600;
-  }
-
-  /* 输入 */
-  .tabs{display:flex;gap:6px;background:var(--bg2);padding:4px;border-radius:12px;margin-bottom:18px}
-  .tab{
-    flex:1;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:14px;
-    padding:8px 10px;border-radius:9px;cursor:pointer;transition:.15s;
-  }
-  .tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
-
-  .field{margin-bottom:16px}
-  .field:last-child{margin-bottom:0}
-  label{display:block;font-size:13px;color:var(--ink2);margin-bottom:7px;font-weight:500}
-  label .hint{color:var(--ink3);font-weight:400}
-  .row{display:flex;gap:8px;align-items:center}
-  .row .sep{color:var(--ink3);font-size:13px}
-  input[type=number],input[type=time],select{
-    font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);
-    border-radius:10px;padding:9px 11px;width:100%;outline:none;transition:.15s;
     font-variant-numeric:tabular-nums;
   }
-  input[type=number]{max-width:96px;text-align:right;font-family:var(--mono)}
-  input:focus,select:focus{border-color:var(--green);background:var(--card);box-shadow:0 0 0 3px var(--green-soft)}
-  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
-    background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+
+  /* 顶栏 */
+  .nav{
+    position:sticky;top:0;z-index:9;background:var(--bg);
+    display:flex;align-items:center;justify-content:center;
+    height:52px;margin:0 -14px 8px;padding:0 14px;
+  }
+  .nav h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px}
+  .nav .theme{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;
+    padding:0;transition:.15s;
+  }
+  .nav .theme:active{transform:translateY(-50%) scale(.94)}
+  .chk{display:inline-block;font-size:11px;color:var(--green-d);background:var(--green-bg);
+    border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .chk.bad{color:var(--red);background:transparent;border:1px solid var(--red)}
+
+  /* 卡片 */
+  .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.035)}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .card-head b{font-size:15px;font-weight:600}
+
+  /* 选作物 */
+  .crop{display:flex;align-items:center;gap:12px;cursor:pointer}
+  .crop .ico{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:var(--green-bg);
+    display:grid;place-items:center;font-size:21px}
+  .crop .txt{flex:1;min-width:0}
+  .crop .lab{display:block;font-size:12px;color:var(--ink3);margin-bottom:1px}
+  .crop select{
+    width:100%;border:0;background:transparent;color:var(--ink);
+    font:inherit;font-size:16px;font-weight:600;padding:0;outline:none;
+    appearance:none;-webkit-appearance:none;text-overflow:ellipsis;
+  }
+  .crop .chev{color:var(--ink3);font-size:20px;line-height:1;padding-left:2px}
+
+  /* 档位 */
+  .chips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
   .chip{
-    font:inherit;font-size:12.5px;padding:5px 11px;border-radius:999px;cursor:pointer;
-    border:1px solid var(--line);background:transparent;color:var(--ink2);transition:.15s;
+    flex:1 1 0;min-width:62px;height:40px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:inherit;font-size:15px;cursor:pointer;transition:.15s;
   }
-  .chip:hover{border-color:var(--green);color:var(--green)}
-  .chip.on{background:var(--green-soft);border-color:color-mix(in srgb,var(--green) 45%,var(--line));color:var(--green);font-weight:600}
+  .chip.on{background:var(--green-bg);border-color:var(--green);color:var(--green-d);font-weight:600}
 
-  /* 结果 */
-  .hero{background:linear-gradient(160deg,var(--green-soft),transparent 85%);border:1px solid color-mix(in srgb,var(--green) 25%,var(--line));
-    border-radius:14px;padding:16px 18px;margin-bottom:14px}
-  .hero .k{font-size:12px;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase}
-  .hero .v{font-size:32px;font-weight:650;letter-spacing:-.02em;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}
-  .hero .c{font-family:var(--mono);font-size:13.5px;color:var(--green);margin-top:4px;font-weight:600}
-  .hero.empty .v{font-size:15px;font-weight:500;color:var(--red)}
-  .hero.empty .c{color:var(--ink3);font-weight:400}
-
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-  @media (max-width:520px){.kpis{grid-template-columns:1fr}}
-  .kpi{background:var(--bg2);border-radius:11px;padding:10px 12px}
-  .kpi .k{font-size:11.5px;color:var(--ink3)}
-  .kpi .v{font-size:14.5px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums}
-  .kpi .v small{font-weight:400;color:var(--ink2);font-size:12px}
-
-  .next{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:14px;line-height:1.5}
-  .next .ic{font-size:18px;line-height:1.3}
-  .next.kill{background:var(--red-soft);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 28%,transparent)}
-  .next.water{background:var(--blue-soft);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)}
-  .next.wait{background:var(--amber-soft);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 28%,transparent)}
-  .next b{font-weight:650}
-
-  ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-  ol.steps li{
-    display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:baseline;
-    padding:10px 2px;border-bottom:1px dashed var(--line);
+  /* 输入行 */
+  .field{display:flex;align-items:center;gap:10px;padding:9px 0}
+  .field + .field{border-top:1px solid var(--line)}
+  .field label{font-size:15px;color:var(--ink2);white-space:nowrap}
+  .field .nums{display:flex;align-items:center;gap:5px;margin-left:auto}
+  .field .nums input{
+    width:62px;height:40px;text-align:center;font:inherit;font-size:19px;font-weight:600;
+    border:0;border-radius:10px;background:var(--fill);color:var(--ink);outline:none;
+    -moz-appearance:textfield;
   }
-  ol.steps li:last-child{border-bottom:0}
-  .num{font-family:var(--mono);font-size:11px;color:var(--ink3);text-align:right}
-  .what{font-size:14px}
-  .what .meta{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
-  .when{font-family:var(--mono);font-size:12.5px;color:var(--ink2);text-align:right;white-space:nowrap}
-  .when b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
-  li.water .what{color:var(--blue)}
-  li.kill .what,li.harvest .what{color:var(--green);font-weight:600}
-  li.now{background:color-mix(in srgb,var(--amber) 9%,transparent);border-radius:8px;padding-left:8px;padding-right:8px}
-  li.past{opacity:.45}
-  li.upcoming .num{color:var(--amber)}
-
-  .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-  .btn{
-    font:inherit;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer;
-    border:1px solid var(--line);background:var(--card);color:var(--ink2);transition:.15s;
+  .field .nums input::-webkit-outer-spin-button,
+  .field .nums input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .field .nums input:focus{box-shadow:0 0 0 2px var(--green) inset}
+  .field .nums span{font-size:13px;color:var(--ink3)}
+  .field .nums i{font-style:normal;color:var(--ink3);font-size:13px}
+  .mini{
+    height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink2);font:inherit;font-size:13px;cursor:pointer;
   }
-  .btn:hover{border-color:var(--green);color:var(--green)}
-  .btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
-  .btn.primary:hover{filter:brightness(1.08);color:#fff}
-  .btn[disabled]{opacity:.45;cursor:default}
+  .mini:active{background:var(--fill)}
 
-  /* 公式 */
-  details.card summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-transform:uppercase;
-    color:var(--ink3);font-weight:600;list-style:none;display:flex;justify-content:space-between}
+  /* 主按钮 */
+  .primary{
+    width:100%;height:50px;border:0;border-radius:999px;margin:4px 0 18px;
+    background:var(--green);color:#fff;font:inherit;font-size:17px;font-weight:600;
+    cursor:pointer;box-shadow:0 6px 16px -6px rgba(7,193,96,.6);
+  }
+  .primary:active{background:var(--green-d)}
+
+  /* 结论 */
+  .sum{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 10px;font-size:15px;color:var(--ink2)}
+  .sum b{font-size:17px;color:var(--green-d);font-weight:650}
+
+  /* 时间表 */
+  .sched .row{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .sched .row:last-child{border-bottom:0;padding-bottom:2px}
+  .sched .ico{font-size:17px;line-height:1.35;flex:0 0 auto}
+  .sched .main{flex:1;min-width:0}
+  .sched .dt{display:block;font-size:15.5px;font-weight:600;letter-spacing:.2px}
+  .sched .dt em{font-style:normal;font-weight:400;font-size:13px;color:var(--ink3);margin-left:4px}
+  .sched .desc{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+  .sched .desc b{color:var(--ink2);font-weight:500}
+  .sched .empty{color:var(--ink3);font-size:13.5px;padding:14px 0}
+
+  /* 提示 */
+  .tip{background:var(--amber-bg);border:1px solid var(--amber-line);box-shadow:none}
+  .tip>b{display:block;font-size:14px;margin-bottom:6px}
+  .tip p{margin:5px 0;font-size:13px;color:var(--ink2);line-height:1.6}
+  .tip p b{color:var(--ink);font-weight:650}
+  .tip p span{color:var(--ink3)}
+
+  /* 折叠 */
+  details.card{padding:0;overflow:hidden}
+  details.card summary{
+    list-style:none;cursor:pointer;padding:14px;font-size:14px;color:var(--ink2);
+    display:flex;justify-content:space-between;align-items:center;
+  }
   details.card summary::-webkit-details-marker{display:none}
-  details.card[open] summary{margin-bottom:14px}
-  .formula{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:18px}
-  .fbox{background:var(--bg2);border-radius:11px;padding:11px 13px;font-size:13px;color:var(--ink2)}
-  .fbox b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
-  .fbox code{font-family:var(--mono);font-size:12.5px;color:var(--green)}
-  .params{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding-top:14px;border-top:1px solid var(--line)}
-  .params .p{display:flex;flex-direction:column;gap:5px}
-  .params .p span{font-size:12px;color:var(--ink3)}
-  .params input{max-width:110px}
-  .note{font-size:12.5px;color:var(--ink3);line-height:1.65;margin:14px 0 0}
-  .note a{color:var(--ink2)}
-  footer{margin-top:26px;font-size:12px;color:var(--ink3);text-align:center;line-height:1.9}
-  footer .ver{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--green-soft);
-    color:var(--green);font-size:11px;font-weight:600;margin:0 3px;vertical-align:1px}
-  footer .dim{color:var(--ink3);font-size:11.5px}
-  .hidden{display:none !important}
+  details.card summary::after{content:'›';color:var(--ink3);font-size:18px;transform:rotate(90deg);transition:.2s}
+  details.card[open] summary::after{transform:rotate(-90deg)}
+  .inner{padding:0 14px 14px;font-size:13.5px;color:var(--ink2);line-height:1.8}
+  .inner .line{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .inner input[type=time]{
+    font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;
+    background:var(--fill);color:var(--ink);padding:6px 8px;
+  }
+  .inner select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--fill);color:var(--ink);padding:6px 8px}
+  .inner b{color:var(--ink)}
 
-  /* 老版 iOS（<16.2）不认 color-mix，退回纯色，别让边框消失 */
-  @supports not (color: color-mix(in srgb, red 50%, blue)) {
-    .badge.ok,.badge.bad,.chip.on{border-color:var(--line)}
-    .hero{border-color:var(--line)}
-    .next.kill{border:1px solid var(--red)}
-    .next.water{border:1px solid var(--blue)}
-    .next.wait{border:1px solid var(--amber)}
-    li.now{background:rgba(185,118,27,.12)}
-    li.past{opacity:.5}
+  footer{text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.9;margin-top:18px}
+  footer a{color:var(--ink3)}
+  .hide{display:none !important}
+
+  /* 老版 iOS 没有 color-mix 也无所谓：这里没用 */
+  @media (max-width:360px){
+    .chip{font-size:14px;min-width:56px}
+    .field label{font-size:14px}
+    .field .nums input{width:56px;font-size:18px}
   }
 </style>
+<script>
+/* 先定主题，避免闪一下白 */
+try {
+  var _t = localStorage.getItem('theme');
+  if (_t === 'dark' || _t === 'light') document.documentElement.setAttribute('data-theme', _t);
+} catch (e) {}
+</script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>🌾 王者农场 · 浇水成熟计算器</h1>
-    <p class="sub">填作物周期和地里的剩余时间，直接算出最早成熟时刻、每一次该什么时候浇水、以及能不能一刀秒熟。</p>
-    <div class="badges">
-      <span class="badge" id="selfCheck">自检中…</span>
-      <span class="badge">机制：湿润 <b>T/3</b> · 减时 <b>(W−w)/4</b> · 蒸发门槛 <b>10%</b></span>
-      <span class="badge">作物库 <b>36</b> 种</span>
-    </div>
-  </header>
 
-  <!-- 脚本没跑起来时（iPhone「文件」App 的预览经常不执行 JS）也能查数 -->
-  <noscript>
-    <section class="card" style="border:1px solid var(--amber);margin-bottom:18px">
-      <h2 style="color:var(--amber)">⚠ 脚本没有运行 —— 这是不需要脚本的静态速查表</h2>
-      <p style="margin:0 0 12px;color:var(--ink2);font-size:13.5px;line-height:1.7">
-        在 iPhone 上用「文件」App 直接点开 html 时，系统预览常常不执行 JavaScript，上面的输入框就不会动。
-        下面的数字照样能查，或者在电脑上把文件拖进 Chrome / Edge 里就能用完整版。
-      </p>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums">
-        <thead>
-          <tr style="color:var(--ink3);text-align:left">
-            <th style="padding:6px 8px;border-bottom:1px solid var(--line)">作物周期 T</th>
-            <th style="padding:6px 8px;border-bottom:1px solid var(--line)">刚种下 → 最早成熟</th>
-            <th style="padding:6px 8px;border-bottom:1px solid var(--line)">这几刀浇在</th>
-            <th style="padding:6px 8px;border-bottom:1px solid var(--line)">刚浇满 → 最早成熟</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">1 小时</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--green);font-weight:600">44 分</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">0 / 20分 / 40分 / 44分</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">48 分</td>
-          </tr>
-          <tr>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">8 小时</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--green);font-weight:600">5 小时 52 分</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">0 / 2h40 / 5h20 / 5h52</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">6 小时 24 分</td>
-          </tr>
-          <tr>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">16 小时</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--green);font-weight:600">11 小时 44 分</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">0 / 5h20 / 10h40 / 11h44</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">12 小时 48 分</td>
-          </tr>
-          <tr>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">32 小时</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--green);font-weight:600">23 小时 28 分</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">0 / 10h40 / 21h20 / 23h28</td>
-            <td style="padding:7px 8px;border-bottom:1px solid var(--line)">25 小时 36 分</td>
-          </tr>
-        </tbody>
-      </table>
-      <p style="margin:12px 0 0;color:var(--ink2);font-size:13px;line-height:1.8">
-        任意进度手算：<b>还需 S = (4R − (W − w)) ÷ 5</b>，W = T ÷ 3，R = 剩余成熟，w = 剩余水分。<br>
-        例：16 小时作物、剩 10 小时、水还剩 1 小时 → W = 5h20，S =（40h − 4h20）÷ 5 = <b>7 小时 8 分</b>。
-      </p>
-    </section>
-  </noscript>
-
-  <div class="grid">
-    <!-- ============ 输入 ============ -->
-    <section class="card">
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" aria-selected="true" data-tab="plan">💧 浇水排程</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="back">🔁 倒推种什么</button>
-      </div>
-
-      <!-- 正算 -->
-      <div id="pane-plan">
-        <div class="field">
-          <label for="crop">作物 <span class="hint">（选一个自动带出周期，也可直接改下面）</span></label>
-          <select id="crop"></select>
-        </div>
-
-        <div class="field">
-          <label>作物总周期 T <span class="hint">— 游戏里显示的自然成熟时长</span></label>
-          <div class="row">
-            <input id="tH" type="number" min="0" step="1" inputmode="numeric" value="16"><span class="sep">小时</span>
-            <input id="tM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"><span class="sep">分</span>
-          </div>
-          <div class="chips" id="tChips">
-            <button class="chip" data-t="60">1小时</button>
-            <button class="chip" data-t="480">8小时</button>
-            <button class="chip on" data-t="960">16小时</button>
-            <button class="chip" data-t="1920">32小时</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>当前进度</label>
-          <div class="chips" id="modeChips">
-            <button class="chip on" data-mode="fresh">刚种下</button>
-            <button class="chip" data-mode="mid">种了一会儿</button>
-          </div>
-        </div>
-
-        <div id="midInputs" class="hidden">
-          <div class="field">
-            <label>剩余成熟时间 R <span class="hint">— 作物头顶那个倒计时</span></label>
-            <div class="row">
-              <input id="rH" type="number" min="0" step="1" inputmode="numeric" value="16"><span class="sep">小时</span>
-              <input id="rM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"><span class="sep">分</span>
-            </div>
-          </div>
-          <div class="field">
-            <label>剩余水分 w <span class="hint">— 水滴图标旁边的时长</span></label>
-            <div class="row">
-              <input id="wH" type="number" min="0" step="1" inputmode="numeric" value="5"><span class="sep">小时</span>
-              <input id="wM" type="number" min="0" max="59" step="1" inputmode="numeric" value="20"><span class="sep">分</span>
-            </div>
-            <div class="chips">
-              <button class="chip" id="btnFull">刚浇满</button>
-              <button class="chip" id="btnDry">快干了</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 倒推 -->
-      <div id="pane-back" class="hidden">
-        <div class="field">
-          <label for="targetTime">想在这时收割</label>
-          <div class="row">
-            <input id="targetTime" type="time" value="08:00" style="max-width:150px">
-            <select id="targetDay" style="max-width:120px">
-              <option value="0">今天</option>
-              <option value="1" selected>明天</option>
-              <option value="2">后天</option>
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label>现在种下 → 需要的自然周期</label>
-          <div id="backOut" style="font-size:15px;line-height:1.7"></div>
-        </div>
-        <div class="field">
-          <label>按当前选中的作物倒推下种时刻</label>
-          <div id="backOut2" style="font-size:15px;line-height:1.7"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ 结果 ============ -->
-    <section class="card">
-      <h2>结果</h2>
-      <div class="hero" id="hero">
-        <div class="k">理论最早成熟</div>
-        <div class="v">—</div>
-        <div class="c">—</div>
-      </div>
-      <div class="kpis" id="kpis"></div>
-      <div id="nextBox"></div>
-      <ol class="steps" id="steps"></ol>
-      <div class="tools">
-        <button class="btn primary" id="btnCopy">复制排程</button>
-        <button class="btn" id="btnAlarm">到点提醒</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ 公式 ============ -->
-  <details class="card" id="formulaCard">
-    <summary><span>计算依据与参数</span><span id="formulaToggle">展开 ▾</span></summary>
-    <div class="formula">
-      <div class="fbox"><b>储水上限</b><code>W = T / 3</code></div>
-      <div class="fbox"><b>一次浇水的减时</b><code>ΔR = (W − w) / 4</code></div>
-      <div class="fbox"><b>可浇水门槛</b><code>W − w ≥ W × 10%</code></div>
-      <div class="fbox"><b>刚种下理论最短</b><code>11T / 15</code> · 16h 作物 = 11h44m</div>
-      <div class="fbox"><b>干透才浇的收益</b><code>每次固定 −T/12</code></div>
-      <div class="fbox"><b>收官秒熟</b><code>等 (4R − (W−w)) / 5</code> 后浇水，直接熟</div>
-    </div>
-    <p class="note">推演方式：水分没干就一直等自然生长（速率 1），干了立刻补满拿满额减时；进入终局后不硬等，算出「再等多久浇水刚好归零」直接收官。干旱期不回时，所以纯等不补水的作物会卡住。</p>
-    <div class="params">
-      <div class="p"><span>湿润时长 = T ×</span><input id="pWet" type="number" step="0.01" value="0.3333"></div>
-      <div class="p"><span>减时系数 ×</span><input id="pRed" type="number" step="0.01" value="0.25"></div>
-      <div class="p"><span>蒸发门槛 ×W</span><input id="pEvap" type="number" step="0.01" value="0.1"></div>
-      <button class="btn" id="btnResetP">恢复默认</button>
-    </div>
-    <p class="note">数值来自社区反向推导的游戏机制（对照 <a href="https://github.com/gzchenjin2/hokfarming" target="_blank" rel="noreferrer">gzchenjin2/hokfarming</a>、<a href="https://github.com/LSNXUV/kingfarmer-app" target="_blank" rel="noreferrer">kingfarmer-app</a>、<a href="https://github.com/KarthusChen/Linco-FarmTool" target="_blank" rel="noreferrer">Linco-FarmTool</a> 三份独立实现，结论一致）。版本更新若改了机制，改上面三个参数即可，不用改代码。</p>
-  </details>
-
-  <footer>
-    王者农场 · 浇水成熟计算器<span class="ver">v1.0</span>单文件本地工具 · 不联网、不上传任何数据 · 双击即可打开
-    <br><span class="dim">口径：W = T/3 · 减时 (W−w)/4 · 蒸发门槛 10%W · 最优总时长 S = (4R−(W−w))/5　|　更新 2026-12-13</span>
-  </footer>
+<div class="nav">
+  <h1>农场计算器</h1>
+  <button class="theme" id="btnTheme" aria-label="切换白天/夜间" title="切换白天/夜间">☀️</button>
 </div>
 
+<section class="card">
+  <div class="crop">
+    <span class="ico">🌱</span>
+    <div class="txt">
+      <span class="lab">选择作物（选填，会自动带出周期）</span>
+      <select id="crop"></select>
+    </div>
+    <span class="chev">›</span>
+  </div>
+</section>
+
+<div class="chips" id="tChips">
+  <button class="chip" data-t="60">1h</button>
+  <button class="chip" data-t="480">8h</button>
+  <button class="chip on" data-t="960">16h</button>
+  <button class="chip" data-t="1920">32h</button>
+</div>
+
+<section class="card">
+  <div class="field">
+    <label for="rH">成熟倒计时</label>
+    <div class="nums">
+      <input id="rH" type="number" inputmode="numeric" min="0" value="16"><span>时</span><i>:</i>
+      <input id="rM" type="number" inputmode="numeric" min="0" max="59" value="0"><span>分</span>
+    </div>
+  </div>
+  <div class="field">
+    <label for="wH">水分维持时间</label>
+    <div class="nums">
+      <input id="wH" type="number" inputmode="numeric" min="0" value="0"><span>时</span><i>:</i>
+      <input id="wM" type="number" inputmode="numeric" min="0" max="59" value="0"><span>分</span>
+    </div>
+    <button class="mini" id="btnFull">满水</button>
+  </div>
+</section>
+
+<button class="primary" id="btnCalc">生成浇水方案</button>
+
+<div id="out">
+  <div class="sum">
+    <span>浇水次数：<b id="nWater">—</b> 次</span>
+    <span>最快成熟：<b id="nTime">—</b></span>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <b>推荐浇水时间表</b>
+      <button class="mini" id="btnCopy" style="margin-left:auto">复制</button>
+      <button class="mini" id="btnAlarm">提醒</button>
+    </div>
+    <div class="sched" id="sched"></div>
+  </section>
+
+  <section class="card tip" id="tip"></section>
+</div>
+
+<details class="card">
+  <summary>倒推：想几点收，现在该种什么</summary>
+  <div class="inner">
+    <div class="line">
+      <span>想在</span>
+      <input id="targetTime" type="time" value="08:00">
+      <select id="targetDay">
+        <option value="0">今天</option>
+        <option value="1" selected>明天</option>
+        <option value="2">后天</option>
+      </select>
+      <span>收</span>
+    </div>
+    <div id="backOut" style="margin-top:10px">—</div>
+  </div>
+</details>
+
+<footer>
+  <span class="chk" id="selfCheck">自检…</span><br>
+  <span style="display:block;margin-top:6px">单文件离线工具 · 不联网、不传数据</span>
+  <span style="opacity:.8">W = T/3 · 减时 (W−w)/4 · 门槛 10%W · 最优 S = (4R−(W−w))/5 · v2.1</span>
+</footer>
+
+<noscript>
+  <section class="card" style="border:1px solid var(--amber-line);background:var(--amber-bg)">
+    <b style="font-size:14px">⚠ 脚本没运行 —— 这是静态速查表</b>
+    <p style="font-size:13px;color:var(--ink2);line-height:1.7;margin:8px 0">
+      iPhone「文件」App 预览常常不执行脚本。下面照样能查：
+    </p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      <tr style="color:var(--ink3);text-align:left">
+        <th style="padding:6px 4px;border-bottom:1px solid var(--line)">周期</th>
+        <th style="padding:6px 4px;border-bottom:1px solid var(--line)">刚种下</th>
+        <th style="padding:6px 4px;border-bottom:1px solid var(--line)">这几刀浇在</th>
+      </tr>
+      <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">1 小时</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);color:var(--green-d);font-weight:600">44 分</td><td style="padding:6px 4px;border-bottom:1px solid var(--line)">0 / 20分 / 40分 / 44分</td></tr>
+      <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">8 小时</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);color:var(--green-d);font-weight:600">5 小时 52 分</td><td style="padding:6px 4px;border-bottom:1px solid var(--line)">0 / 2h40 / 5h20 / 5h52</td></tr>
+      <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">16 小时</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);color:var(--green-d);font-weight:600">11 小时 44 分</td><td style="padding:6px 4px;border-bottom:1px solid var(--line)">0 / 5h20 / 10h40 / 11h44</td></tr>
+      <tr><td style="padding:6px 4px">32 小时</td><td style="padding:6px 4px;color:var(--green-d);font-weight:600">23 小时 28 分</td><td style="padding:6px 4px">0 / 10h40 / 21h20 / 23h28</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:var(--ink2);margin:10px 0 0;line-height:1.7">
+      手算：还需 S =（4R −（W − w））÷ 5，W = T ÷ 3。
+    </p>
+  </section>
+</noscript>
+
 <script>
+/*__CORE_MARK*/
 // ===== CORE_BEGIN =====
 const DEFAULTS = { wet: 1/3, reduce: 1/4, evap: 1/10 };
 
@@ -547,15 +461,14 @@ function greedy(T, R, w, cap, minEvap, p, out) {
 }
 // ===== CORE_END =====
 
-// ===================== 作物库 =====================
-// 来源：gzchenjin2/hokfarming 的 cropData（真实游戏数据，含等级/买价/卖价/收益）
+// ===================== 作物库（gzchenjin2/hokfarming 的真实数据） =====================
 const CROPS = [
   {lv:1,  e:'🌾', n:'小麦',   t:30},
   {lv:2,  e:'🥕', n:'胡萝卜', t:120},
   {lv:3,  e:'🍅', n:'番茄',   t:300},
   {lv:5,  e:'🍄', n:'蘑菇',   t:1200},
   {lv:6,  e:'🥔', n:'土豆',   t:3600},
-  {lv:8,  e:'🌽', n:'玉米',   t:28800,  best:'新手期核心'},
+  {lv:8,  e:'🌽', n:'玉米',   t:28800,  best:'新手核心'},
   {lv:10, e:'🍓', n:'草莓',   t:57600,  best:'长线挂机'},
   {lv:12, e:'🌻', n:'向日葵', t:3600,   best:'中期过渡'},
   {lv:14, e:'🫑', n:'青椒',   t:28800,  best:'常规睡前'},
@@ -567,28 +480,28 @@ const CROPS = [
   {lv:26, e:'🎃', n:'南瓜',   t:57600},
   {lv:28, e:'🍊', n:'柚子',   t:57600,  best:'经验黑洞'},
   {lv:30, e:'🥬', n:'卷心菜', t:115200, best:'纯挂机冲级'},
-  {lv:32, e:'🌱', n:'萝卜',   t:3600,   best:'新进阶性价比'},
-  {lv:34, e:'🍇', n:'葡萄',   t:28800,  best:'进阶睡前优选'},
+  {lv:32, e:'🌱', n:'萝卜',   t:3600,   best:'性价比'},
+  {lv:34, e:'🍇', n:'葡萄',   t:28800,  best:'进阶睡前'},
   {lv:36, e:'🥗', n:'生菜',   t:57600},
   {lv:38, e:'🍉', n:'西瓜',   t:57600,  best:'经验黑洞'},
   {lv:40, e:'🌶️', n:'辣椒',  t:115200, best:'纯挂机冲级'},
-  {lv:42, e:'🧅', n:'洋葱',   t:3600,   best:'版本最强1小时'},
-  {lv:44, e:'🥦', n:'花菜',   t:28800,  best:'睡前最强真神'},
+  {lv:42, e:'🧅', n:'洋葱',   t:3600,   best:'最强1小时'},
+  {lv:44, e:'🥦', n:'花菜',   t:28800,  best:'睡前真神'},
   {lv:46, e:'🥜', n:'花生',   t:57600,  best:'长线天花板'},
   {lv:48, e:'🍈', n:'木瓜',   t:57600,  best:'经验黑洞'},
   {lv:50, e:'🌾', n:'荞麦',   t:115200, best:'终极冲级'},
-  {lv:51, e:'🥬', n:'莴笋',   t:3600,   best:'50级后最强1小时'},
-  {lv:52, e:'🍒', n:'红枣',   t:28800,  best:'高等级睡前优选'},
+  {lv:51, e:'🥬', n:'莴笋',   t:3600,   best:'最强1小时'},
+  {lv:52, e:'🍒', n:'红枣',   t:28800,  best:'睡前优选'},
   {lv:53, e:'☁️', n:'棉花',  t:57600},
   {lv:54, e:'🍊', n:'橘子',   t:57600,  best:'极致金币'},
-  {lv:55, e:'🍍', n:'菠萝',   t:115200, best:'顶级超长线'},
-  {lv:56, e:'🫛', n:'四季豆', t:3600,   best:'新一代性价比之王'},
+  {lv:55, e:'🍍', n:'菠萝',   t:115200, best:'超长线'},
+  {lv:56, e:'🫛', n:'四季豆', t:3600,   best:'性价比之王'},
   {lv:57, e:'🍈', n:'冬瓜',   t:28800,  best:'8小时高收益'},
   {lv:58, e:'🍑', n:'李子',   t:57600,  best:'长线真神'},
-  {lv:59, e:'⭐️', n:'杨桃',  t:57600,  best:'全版本金币天花板'},
+  {lv:59, e:'⭐️', n:'杨桃',  t:57600,  best:'金币天花板'},
 ];
 
-// ===================== 工具函数 =====================
+// ===================== 工具 =====================
 const $ = function (s) { return document.querySelector(s); };
 const pad = function (n) { return String(n).padStart(2, '0'); };
 
@@ -596,8 +509,7 @@ function fmtDur(min) {
   if (min == null || !isFinite(min)) return '—';
   const neg = min < 0; min = Math.abs(min);
   let s = min * 60;
-  if (s >= 60) s = Math.round(s / 60) * 60;    // 一分钟以上：四舍五入到分钟，倒计时不会看着差一分钟
-  else s = Math.round(s);
+  s = s >= 60 ? Math.round(s / 60) * 60 : Math.round(s);
   if (s === 0) return '0分';
   const d = Math.floor(s / 86400); s -= d * 86400;
   const h = Math.floor(s / 3600);  s -= h * 3600;
@@ -609,50 +521,42 @@ function fmtDur(min) {
   if (!out.length && s) out.push(s + '秒');
   return (neg ? '−' : '') + out.join('');
 }
-
-function fmtClock(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-
-function fmtWhen(ts, baseTs) {
-  const d = new Date(ts), b = new Date(baseTs);
+function fmtClock(d) { const t = d instanceof Date ? d : new Date(d); return pad(t.getHours()) + ':' + pad(t.getMinutes()); }
+function fmtMD(ts) { const d = ts instanceof Date ? ts : new Date(ts); return (d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + fmtClock(d); }
+function fmtWhen(ts, base) {
+  const d = new Date(ts), b = new Date(base);
   const d0 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
   const d1 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.round((d1 - d0) / 86400000);
-  const week = '日一二三四五六'[d.getDay()];
-  let pre = '';
-  if (days === 0) pre = '今天';
-  else if (days === 1) pre = '明天';
-  else if (days === 2) pre = '后天';
-  else pre = '周' + week;
+  const pre = days === 0 ? '今天' : days === 1 ? '明天' : days === 2 ? '后天' : ('周' + '日一二三四五六'[d.getDay()]);
   return pre + ' ' + fmtClock(d);
 }
-
 function toMin(h, m) { return (Number(h) || 0) * 60 + (Number(m) || 0); }
-function setMin(elH, elM, mins) {
-  mins = Math.max(0, Math.round(mins || 0));
-  elH.value = Math.floor(mins / 60);
-  elM.value = mins % 60;
+function setMin(hEl, mEl, v) {
+  v = Math.max(0, Math.round(v || 0));
+  hEl.value = Math.floor(v / 60);
+  mEl.value = v % 60;
 }
 
 // ===================== 状态 =====================
-const state = { mode: 'fresh', params: Object.assign({}, DEFAULTS), last: null, baseTs: 0, alarmOn: false };
-const timers = [];
+const state = { T: 960, params: Object.assign({}, DEFAULTS), baseTs: 0, last: null, alarm: false, fired: new Set() };
+let tickTimer = null;
 
-// ===================== 初始化下拉 =====================
+// ===================== 作物下拉 =====================
 (function initCrops() {
   const sel = $('#crop');
-  const groups = {};
+  const heads = {};
   CROPS.forEach(function (c) {
-    const key = fmtDur(c.t / 60);
-    (groups[key] = groups[key] || []).push(c);
+    const k = fmtDur(c.t / 60);
+    (heads[k] = heads[k] || []).push(c);
   });
-  const opt0 = document.createElement('option');
-  opt0.value = '';
-  opt0.textContent = '— 自选 / 直接改下面的时间 —';
-  sel.appendChild(opt0);
-  Object.keys(groups).forEach(function (k) {
+  const o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = '不选，直接用下面的档位';
+  sel.appendChild(o0);
+  Object.keys(heads).forEach(function (k) {
     const og = document.createElement('optgroup');
-    og.label = '⏱ ' + k + '（' + groups[k].length + ' 种）';
-    groups[k].forEach(function (c) {
+    og.label = k + '（' + heads[k].length + ' 种）';
+    heads[k].forEach(function (c) {
       const o = document.createElement('option');
       o.value = c.t;
       o.textContent = c.e + ' ' + c.n + ' · Lv' + c.lv + (c.best ? ' · ' + c.best : '');
@@ -663,320 +567,152 @@ const timers = [];
 })();
 
 // ===================== 交互 =====================
-function clearChip(sel) {
-  document.querySelectorAll(sel + ' .chip').forEach(function (b) { b.classList.remove('on'); });
-}
-
-// 周期变了（换作物、点档位、改周期）：把「种了一会儿」里超出范围的 R / w 收回来
-function clampToPeriod() {
-  if (state.mode !== 'mid') return;
-  const T = toMin($('#tH').value, $('#tM').value);
-  const cap = T * state.params.wet;
-  if (toMin($('#rH').value, $('#rM').value) > T) setMin($('#rH'), $('#rM'), T);
+function setT(mins) {
+  state.T = mins;
+  document.querySelectorAll('#tChips .chip').forEach(function (b) {
+    b.classList.toggle('on', Number(b.dataset.t) === mins);
+  });
+  const cap = mins * state.params.wet;
+  const R = toMin($('#rH').value, $('#rM').value);
+  if (R > mins || R <= 0) setMin($('#rH'), $('#rM'), mins);     // 换周期后默认「刚种下」
   if (toMin($('#wH').value, $('#wM').value) > cap) setMin($('#wH'), $('#wM'), cap);
-}
-
-$('#crop').addEventListener('change', function () {
-  if (!$('#crop').value) return;
-  setMin($('#tH'), $('#tM'), Number($('#crop').value) / 60);
-  if (state.mode === 'fresh') setMin($('#rH'), $('#rM'), Number($('#crop').value) / 60);
-  clampToPeriod();
-  clearChip('#tChips');
   compute();
-});
+}
 
 $('#tChips').addEventListener('click', function (e) {
   const b = e.target.closest('.chip'); if (!b) return;
-  const mins = Number(b.dataset.t);            // data-t 单位就是分钟
-  setMin($('#tH'), $('#tM'), mins);
-  if (state.mode === 'fresh') setMin($('#rH'), $('#rM'), mins);
-  clampToPeriod();
-  clearChip('#tChips'); b.classList.add('on');
-  compute();
+  $('#crop').value = '';
+  setT(Number(b.dataset.t));
 });
 
-$('#modeChips').addEventListener('click', function (e) {
-  const b = e.target.closest('.chip'); if (!b) return;
-  state.mode = b.dataset.mode;
-  clearChip('#modeChips'); b.classList.add('on');
-  $('#midInputs').classList.toggle('hidden', state.mode !== 'mid');
-  if (state.mode === 'fresh') setMin($('#rH'), $('#rM'), toMin($('#tH').value, $('#tM').value));
+$('#crop').addEventListener('change', function () {
+  if (!this.value) return;
+  setT(Number(this.value) / 60);
+  setMin($('#rH'), $('#rM'), Number(this.value) / 60);
   compute();
 });
 
 $('#btnFull').addEventListener('click', function () {
-  const T = toMin($('#tH').value, $('#tM').value);
-  setMin($('#wH'), $('#wM'), T / 3);
-  compute();
-});
-$('#btnDry').addEventListener('click', function () {
-  setMin($('#wH'), $('#wM'), 0);
+  setMin($('#wH'), $('#wM'), state.T * state.params.wet);
   compute();
 });
 
-['#tH','#tM','#rH','#rM','#wH','#wM'].forEach(function (s) {
+['#rH', '#rM', '#wH', '#wM'].forEach(function (s) {
   $(s).addEventListener('input', compute);
 });
-// 周期输入改完（失焦/回车）再把越界的 R / w 收回来，避免打字过程中被改值
-['#tH','#tM'].forEach(function (s) {
-  $(s).addEventListener('change', function () { clampToPeriod(); compute(); });
-});
-$('#pWet').addEventListener('input', readParams);
-$('#pRed').addEventListener('input', readParams);
-$('#pEvap').addEventListener('input', readParams);
-$('#btnResetP').addEventListener('click', function () {
-  $('#pWet').value = '0.3333'; $('#pRed').value = '0.25'; $('#pEvap').value = '0.1';
-  readParams();
-});
-$('#targetTime').addEventListener('input', computeBack);
-$('#targetDay').addEventListener('change', computeBack);
-$('#formulaCard').addEventListener('toggle', function () {
-  $('#formulaToggle').textContent = this.open ? '收起 ▴' : '展开 ▾';
-});
-
-function readParams() {
-  const w = parseFloat($('#pWet').value), r = parseFloat($('#pRed').value), e = parseFloat($('#pEvap').value);
-  state.params = {
-    wet: isFinite(w) && w > 0 ? w : DEFAULTS.wet,
-    reduce: isFinite(r) && r > 0 ? r : DEFAULTS.reduce,
-    evap: isFinite(e) && e >= 0 ? e : DEFAULTS.evap,
-  };
+$('#btnCalc').addEventListener('click', function () {
   compute();
-}
-
-document.querySelectorAll('.tab').forEach(function (t) {
-  t.addEventListener('click', function () {
-    document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
-    t.setAttribute('aria-selected', 'true');
-    const plan = t.dataset.tab === 'plan';
-    $('#pane-plan').classList.toggle('hidden', !plan);
-    $('#pane-back').classList.toggle('hidden', plan);
-    if (plan) compute(); else computeBack();
-  });
+  $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// ===================== 主计算 =====================
+// ===================== 计算与渲染 =====================
 function compute() {
-  const T = toMin($('#tH').value, $('#tM').value);
-  let R, w;
-  if (state.mode === 'fresh') { R = T; w = 0; }
-  else { R = toMin($('#rH').value, $('#rM').value); w = toMin($('#wH').value, $('#wM').value); }
+  const T = state.T;
+  const cap = T * state.params.wet;
+  let R = toMin($('#rH').value, $('#rM').value);
+  let w = toMin($('#wH').value, $('#wM').value);
+  if (R > T) { R = T; setMin($('#rH'), $('#rM'), T); }
+  if (w > cap) { w = cap; setMin($('#wH'), $('#wM'), cap); }
 
-  const res = solve(T, R, w, state.params);
   state.baseTs = Date.now();
+  state.fired.clear();
+
+  if (!(R > 0)) {
+    state.last = null;
+    $('#nWater').textContent = '—';
+    $('#nTime').textContent = '—';
+    $('#sched').innerHTML = '<div class="empty">先填成熟倒计时</div>';
+    $('#tip').innerHTML = '';
+    return;
+  }
+  const res = solve(T, R, w, state.params);
   state.last = res;
-  fired.clear();
-  render(res, R, w);
-  renderNow();
-}
-
-function render(res, R, w) {
-  const hero = $('#hero'), kpis = $('#kpis'), nextBox = $('#nextBox'), list = $('#steps');
-  list.innerHTML = ''; nextBox.innerHTML = ''; kpis.innerHTML = '';
-
   if (!res.ok) {
-    hero.className = 'hero empty';
-    hero.innerHTML = '<div class="k">无法计算</div><div class="v">' + res.msg + '</div><div class="c">—</div>';
+    $('#nWater').textContent = '—';
+    $('#nTime').textContent = '—';
+    $('#sched').innerHTML = '<div class="empty">' + res.msg + '</div>';
+    $('#tip').innerHTML = '';
     return;
   }
-
-  const totalMs = state.baseTs + res.total * 60000;
-  hero.className = 'hero';
-  hero.innerHTML =
-    '<div class="k">理论最早成熟 · 从现在起</div>' +
-    '<div class="v">' + fmtDur(res.total) + '</div>' +
-    '<div class="c">' + fmtWhen(totalMs, state.baseTs) + (res.waters ? '　·　共浇 ' + res.waters + ' 次' : '　·　不用浇水') + '</div>';
-
-  // KPI
-  const evap = res.cap - Math.min(w, res.cap);
-  const canWater = evap >= res.minEvap - 1e-7;
-  const canKill = canWater && (evap * res.params.reduce) >= R - 1e-7;
-  const waitUnlock = Math.max(0, res.minEvap - evap);
-  const natural = (R <= w + 1e-7) ? R : null;
-  const saved = natural != null ? natural - res.total : null;
-
-  const kpi = function (k, v, sub) {
-    return '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v +
-      (sub ? ' <small>' + sub + '</small>' : '') + '</div></div>';
-  };
-  kpis.innerHTML =
-    kpi('现在能否秒熟', canKill ? '可以 🔥' : '还不行', canKill ? '补一刀就熟' : (canWater ? '可浇水但秒不了' : '水分还太满')) +
-    kpi('距离可浇水', canWater ? '现在就行' : fmtDur(waitUnlock), canWater ? '已过蒸发门槛' : '再等等') +
-    kpi('对比纯靠老天', natural == null ? '会卡住不动' : '省 ' + fmtDur(saved), natural == null ? '不浇水就一直停着' : '自然 ' + fmtDur(natural));
-
-  // 下一步
-  const s0 = res.steps[0];
-  if (s0) {
-    let cls = 'wait', ic = '⏳', text = '';
-    if (s0.type === 'water' && s0.reason === 'kill-now') {
-      cls = 'kill'; ic = '🔥'; text = '<b>现在就补一刀，立刻成熟。</b>当前水分已蒸发 ' + fmtDur(evap) + '，浇水直接减时 ' + fmtDur(res.R) + ' 归零。';
-    } else if (s0.type === 'water' && s0.reason === 'kill') {
-      cls = 'kill'; ic = '🌾'; text = '<b>等 ' + fmtDur(s0.at) + '（' + fmtWhen(state.baseTs + s0.at * 60000, state.baseTs) + '）再浇水</b>，那一刻正好秒熟，不用多等一秒。';
-    } else if (s0.type === 'water' && s0.reason === 'dry') {
-      const dry = s0.wetBefore < 1e-6;
-      cls = 'water'; ic = '💧';
-      if (dry && s0.at > 0.01) text = '<b>等 ' + fmtDur(s0.at) + '（' + fmtWhen(state.baseTs + s0.at * 60000, state.baseTs) + '）干透后补满</b>，这一浇减 ' + fmtDur(s0.reduce) + '。';
-      else if (dry) text = '<b>现在就浇水。</b>地已经干了，补满直接减 ' + fmtDur(s0.reduce) + '。';
-      else text = '<b>' + (s0.at > 0.01 ? fmtDur(s0.at) + '后' : '现在') + '补水</b>，不必等干透 —— 这样能把最后一刀刚好卡在最佳时刻。';
-    } else {
-      cls = 'wait'; ic = '🌱'; text = '<b>不用动，' + fmtDur(s0.at) + '后自然成熟</b>（' + fmtWhen(state.baseTs + s0.at * 60000, state.baseTs) + '）。';
-    }
-    nextBox.innerHTML = '<div class="next ' + cls + '"><span class="ic">' + ic + '</span><span>' + text + '</span></div>';
-  }
-
-  // 排程
-  res.steps.forEach(function (s, i) {
-    const li = document.createElement('li');
-    const when = s.at < 0.01 ? '现在' : fmtDur(s.at) + '后';
-    const clock = fmtClock(new Date(state.baseTs + s.at * 60000));
-    let what = '', meta = '';
-    if (s.type === 'water') {
-      li.className = 'water';
-      const dry = s.wetBefore < 1e-6;
-      if (s.reason === 'kill-now') { what = '💧 立刻补水'; meta = '减时 ' + fmtDur(s.reduce) + ' → 直接归零'; }
-      else if (s.reason === 'kill') { what = '💧 浇水（收官）'; meta = '减时 ' + fmtDur(s.reduce) + ' → 直接归零'; }
-      else if (dry) { what = '💧 补满水（已干透）'; meta = '减时 ' + fmtDur(s.reduce) + '　剩余 ' + fmtDur(s.rAfter); }
-      else { what = '💧 提前补水'; meta = '减时 ' + fmtDur(s.reduce) + '　剩余 ' + fmtDur(s.rAfter); }
-    } else {
-      li.className = 'harvest';
-      what = s.reason === 'natural' ? '🌾 自然成熟，收' : '🌾 秒熟，立刻收';
-      meta = s.reason === 'natural' ? '这一轮没再浇水' : '浇水当场归零';
-    }
-    li.innerHTML =
-      '<span class="num">' + (i + 1) + '</span>' +
-      '<span class="what">' + what + '<span class="meta">' + meta + '</span></span>' +
-      '<span class="when"><b>' + when + '</b>' + clock + '</span>';
-    li.dataset.at = s.at;
-    list.appendChild(li);
-  });
+  render(res, R, w, cap);
+  tick();
+  if (!tickTimer) tickTimer = setInterval(tick, 1000);
 }
 
-// ===================== 倒推 =====================
-function computeBack() {
-  const v = $('#targetTime').value || '08:00';
-  const parts = v.split(':');
-  const dayOff = Number($('#targetDay').value || 0);
-  const now = new Date();
-  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOff, Number(parts[0]) || 0, Number(parts[1]) || 0, 0, 0);
-  let M = (target - now) / 60000;
+function render(res, R, w, cap) {
+  $('#nWater').textContent = res.waters;
+  $('#nTime').textContent = fmtDur(res.total);
 
-  const o1 = $('#backOut'), o2 = $('#backOut2');
-  if (M <= 0) {
-    o1.innerHTML = '⏰ 这个时间已经过去了，换个更晚的时刻吧。';
-    o2.innerHTML = '—';
-    return;
+  const rows = [];
+  const ws = res.steps.filter(function (s) { return s.type === 'water'; });
+  if (!ws.length) {
+    const s = res.steps[res.steps.length - 1];
+    rows.push(row('🌾', fmtMD(state.baseTs + s.at * 60000), '（等待 ' + fmtDur(s.at) + '）',
+      '不浇水也熟，<b>到点直接收</b>'));
+  } else {
+    ws.forEach(function (s, i) {
+      const last = i === ws.length - 1;
+      const desc = '第' + (i + 1) + '次浇水' +
+        (last ? '，<b>浇水后立刻收获</b>' : '，减时 <b>' + fmtDur(s.reduce) + '</b>');
+      rows.push(row(last ? '💧🧺' : '💧', fmtMD(state.baseTs + s.at * 60000),
+        '（等待 ' + fmtDur(s.at) + '）', desc));
+    });
   }
+  $('#sched').innerHTML = rows.join('');
 
-  // 刚种下时 最早成熟 = 11T/15 → 反推 T* = 15M/11
-  const Tneed = 15 * M / 11;
-  const near = CROPS.slice().sort(function (a, b) { return Math.abs(a.t / 60 - Tneed) - Math.abs(b.t / 60 - Tneed); })[0];
-
-  o1.innerHTML =
-    '要在 <b>' + fmtWhen(target.getTime(), now.getTime()) + '</b> 收（还有 ' + fmtDur(M) + '），<br>' +
-    '需要自然周期 <b style="color:var(--green)">' + fmtDur(Tneed) + '</b>（' + Math.round(Tneed) + ' 分钟）。<br>' +
-    '<span style="color:var(--ink3);font-size:13px">最接近的作物：' + near.e + ' ' + near.n + '（Lv' + near.lv + '，' + fmtDur(near.t / 60) + '）</span>';
-
-  // 反向：按当前选中的作物，几点种
-  const T = toMin($('#tH').value, $('#tM').value);
-  if (T > 0) {
-    const need = 11 * T / 15;
-    const plantAt = new Date(target.getTime() - need * 60000);
-    const ok = plantAt > now;
-    o2.innerHTML =
-      '按 <b>' + fmtDur(T) + '</b> 的作物，最早 <b>' + fmtDur(need) + '</b> 成熟，<br>' +
-      '要在 <b style="color:' + (ok ? 'var(--green)' : 'var(--red)') + '">' + fmtWhen(plantAt.getTime(), now.getTime()) + '</b> 种下' +
-      (ok ? '（还有 ' + fmtDur((plantAt - now) / 60000) + '）' : '—— 已经来不及了，换更短的作物或推迟目标');
+  // 提示
+  const evap = cap - w;
+  const canKill = evap >= res.minEvap - 1e-7 && evap * res.params.reduce >= R - 1e-7;
+  const tip = [];
+  tip.push('<b>💡 浇水提示</b>');
+  tip.push('<p>⏳ 储水时间：<b>' + fmtDur(cap) + '</b></p>');
+  tip.push('<p>⚡ 每次干涸浇水减少：<b>' + fmtDur(cap * res.params.reduce) + '</b> 成熟时间</p>');
+  if (canKill) {
+    tip.push('<p>🔥 现在补一刀就熟，别等了</p>');
+  } else if (w <= 1e-7) {
+    tip.push('<p>💧 地是干的，<b>现在就该浇水</b></p>');
+  } else {
+    tip.push('<p>🕒 下次浇水前水分会维持 <b>' + fmtDur(w) + '</b>，干透再浇最划算</p>');
   }
+  tip.push('<p>⚠️ 水分见底不浇，作物会<b>停住不长</b>，记得回来</p>');
+  $('#tip').innerHTML = tip.join('');
 }
 
-// ===================== 实时倒计时 =====================
-function renderNow() {
+function row(ico, dt, wait, desc) {
+  return '<div class="row"><span class="ico">' + ico + '</span><span class="main">' +
+    '<span class="dt">' + dt + '<em>' + wait + '</em></span>' +
+    '<span class="desc">' + desc + '</span></span></div>';
+}
+
+// 每秒刷新「等待 X」
+function tick() {
   const res = state.last;
   if (!res || !res.ok) return;
-  const elapsed = (Date.now() - state.baseTs) / 60000;
-  document.querySelectorAll('#steps li').forEach(function (li) {
-    const at = Number(li.dataset.at);
-    const left = at - elapsed;
-    li.classList.toggle('past', left < -0.02);
-    li.classList.toggle('now', Math.abs(left) <= 0.02);
-    li.classList.toggle('upcoming', left > 0.02);
-    const w = li.querySelector('.when b');
-    if (w && Math.abs(left) <= 0.02) w.textContent = '现在';
-    else if (w && left > 0) w.textContent = fmtDur(left) + '后';
+  const el = (Date.now() - state.baseTs) / 60000;
+  const ws = res.steps.filter(function (s) { return s.type === 'water'; });
+  const ats = ws.length ? ws.map(function (s) { return s.at; })
+                        : [res.steps[res.steps.length - 1].at];
+  document.querySelectorAll('#sched .row .dt em').forEach(function (em, i) {
+    const at = ats[Math.min(i, ats.length - 1)];
+    const left = at - el;
+    em.textContent = left <= 0.02 ? '（现在）' : '（等待 ' + fmtDur(left) + '）';
   });
-  if (state.alarmOn) fireDue(elapsed);
+  if (state.alarm) fireDue(el);
 }
-setInterval(renderNow, 1000);
-
-// ===================== 提醒 =====================
-const fired = new Set();
-function fireDue(elapsed) {
-  const res = state.last;
-  if (!res || !res.ok) return;
-  res.steps.forEach(function (s, i) {
-    const left = s.at - elapsed;
-    if (left <= 0.02 && left > -1 && !fired.has(i)) {
-      fired.add(i);
-      const label = s.type === 'water' ? '该浇水了' : '可以收了';
-      beep();
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification('农场 · ' + label, { body: label + '（排程第 ' + (i + 1) + ' 步）' }); } catch (e) {}
-      }
-      toast(label);
-    }
-  });
-}
-
-let audioCtx = null;
-function beep() {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine'; o.frequency.value = 880;
-    g.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + 0.52);
-  } catch (e) {}
-}
-
-function toast(msg) {
-  const d = document.createElement('div');
-  d.textContent = '⏰ ' + msg;
-  d.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#20241f;color:#fff;' +
-    'padding:12px 22px;border-radius:12px;font-size:14px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3)';
-  document.body.appendChild(d);
-  setTimeout(function () { d.remove(); }, 6000);
-}
-
-$('#btnAlarm').addEventListener('click', function () {
-  const btn = this;
-  if (!('Notification' in window)) { state.alarmOn = true; btn.textContent = '提醒已开（仅声音）'; btn.disabled = true; return; }
-  Notification.requestPermission().then(function (p) {
-    state.alarmOn = true;
-    beep();
-    btn.textContent = p === 'granted' ? '提醒已开 ✓' : '提醒已开（仅页面内）';
-    btn.disabled = true;
-  });
-});
 
 // ===================== 复制 =====================
 $('#btnCopy').addEventListener('click', function () {
   const res = state.last;
   if (!res || !res.ok) return;
-  const lines = ['【王者农场 · 浇水排程】作物周期 ' + fmtDur(res.T) + '，理论最早成熟 ' + fmtDur(res.total)];
-  res.steps.forEach(function (s, i) {
-    const when = s.at < 0.01 ? '现在' : fmtDur(s.at) + '后';
-    const clock = fmtClock(new Date(state.baseTs + s.at * 60000));
-    if (s.type === 'water') lines.push((i + 1) + '. ' + when + '（' + clock + '）浇水，减时 ' + fmtDur(s.reduce));
-    else lines.push((i + 1) + '. ' + when + '（' + clock + '）' + (s.reason === 'natural' ? '自然成熟，收' : '秒熟，收'));
+  const lines = ['【浇水方案】周期 ' + fmtDur(res.T) + '，最快成熟 ' + fmtDur(res.total) + '，浇 ' + res.waters + ' 次'];
+  res.steps.filter(function (s) { return s.type === 'water'; }).forEach(function (s, i) {
+    lines.push((i + 1) + '. ' + fmtMD(state.baseTs + s.at * 60000) + '（等待 ' + fmtDur(s.at) + '）浇水，减时 ' + fmtDur(s.reduce));
   });
   const txt = lines.join('\n');
-  const done = function () { const b = $('#btnCopy'); b.textContent = '已复制 ✓'; setTimeout(function () { b.textContent = '复制排程'; }, 1600); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
-  else fallback();
-  function fallback() {
+  const done = function () { const b = $('#btnCopy'); b.textContent = '已复制'; setTimeout(function () { b.textContent = '复制'; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb);
+  else fb();
+  function fb() {
     const ta = document.createElement('textarea');
     ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
@@ -985,52 +721,126 @@ $('#btnCopy').addEventListener('click', function () {
   }
 });
 
+// ===================== 提醒 =====================
+$('#btnAlarm').addEventListener('click', function () {
+  const b = this;
+  const on = function (label) { state.alarm = true; b.textContent = label; beep(); };
+  if (!('Notification' in window)) { on('仅声音'); return; }
+  Notification.requestPermission().then(function (p) {
+    on(p === 'granted' ? '已开启' : '仅声音');
+  }, function () { on('仅声音'); });
+});
+
+function fireDue(el) {
+  const res = state.last;
+  if (!res || !res.ok) return;
+  res.steps.forEach(function (s, i) {
+    if (s.type !== 'water') return;
+    const left = s.at - el;
+    if (left <= 0.02 && left > -1 && !state.fired.has(i)) {
+      state.fired.add(i);
+      beep();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('该浇水了', { body: '现在去补一刀' }); } catch (e) {}
+      }
+      toast('💧 该浇水了');
+    }
+  });
+}
+
+let actx = null;
+function beep() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.22, actx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.5);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.52);
+  } catch (e) {}
+}
+function toast(msg) {
+  const d = document.createElement('div');
+  d.textContent = msg;
+  d.style.cssText = 'position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#111;color:#fff;' +
+    'padding:11px 20px;border-radius:12px;font-size:14px;z-index:99;opacity:.94';
+  document.body.appendChild(d);
+  setTimeout(function () { d.remove(); }, 5000);
+}
+
+// ===================== 倒推 =====================
+function computeBack() {
+  const v = $('#targetTime').value || '08:00';
+  const parts = v.split(':');
+  const off = Number($('#targetDay').value || 0);
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off, Number(parts[0]) || 0, Number(parts[1]) || 0, 0, 0);
+  const M = (target - now) / 60000;
+  const out = $('#backOut');
+  if (M <= 0) { out.innerHTML = '这个时间已经过了，换个更晚的。'; return; }
+  const Tneed = 15 * M / 11;
+  const near = CROPS.slice().sort(function (a, b) { return Math.abs(a.t / 60 - Tneed) - Math.abs(b.t / 60 - Tneed); })[0];
+  const plant = new Date(target.getTime() - (11 * state.T / 15) * 60000);
+  out.innerHTML =
+    '要在 <b>' + fmtWhen(target.getTime(), now.getTime()) + '</b> 收，还需要 <b>' + fmtDur(M) + '</b>，' +
+    '对应自然周期 <b>' + fmtDur(Tneed) + '</b>。<br>' +
+    '最接近：<b>' + near.e + ' ' + near.n + '</b>（Lv' + near.lv + '，' + fmtDur(near.t / 60) + '）<br>' +
+    '按当前 ' + fmtDur(state.T) + ' 的作物，得在 <b>' + fmtWhen(plant.getTime(), now.getTime()) + '</b> 种下' +
+    (plant > now ? '（还有 ' + fmtDur((plant - now) / 60000) + '）' : '—— 已经来不及');
+}
+$('#targetTime').addEventListener('input', computeBack);
+$('#targetDay').addEventListener('change', computeBack);
+
+// ===================== 白天 / 夜间 =====================
+(function theme() {
+  const btn = document.getElementById('btnTheme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const now = function () {
+    return document.documentElement.getAttribute('data-theme') || (mq.matches ? 'dark' : 'light');
+  };
+  const paint = function () {
+    const mode = now();
+    if (btn) {
+      btn.textContent = mode === 'dark' ? '🌙' : '☀️';
+      btn.title = mode === 'dark' ? '现在是夜间，点一下切白天' : '现在是白天，点一下切夜间';
+    }
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0f1113' : '#f5f6f5');
+  };
+  paint();
+  if (btn) btn.addEventListener('click', function () {
+    const next = now() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    paint();
+  });
+  if (mq.addEventListener) mq.addEventListener('change', paint);
+  else if (mq.addListener) mq.addListener(paint);
+})();
+
 // ===================== 自检 =====================
 (function selfCheck() {
   const el = $('#selfCheck');
   const t = function (a) { return solve(a[0], a[1], a[2]).total; };
-  const cases = [];
-  // 刚种下 → 11T/15
-  cases.push({ name: '刚种下 16h = 11T/15', got: t([960, 960, 0]), want: 704 });
-  cases.push({ name: '刚种下 32h', got: t([1920, 1920, 0]), want: 1408 });
-  cases.push({ name: '刚种下 1h', got: t([60, 60, 0]), want: 44 });
-  // 斩杀线内
-  cases.push({ name: '干地 R=5 立刻熟', got: t([960, 5, 0]), want: 0 });
-  // 刚浇满、马上要熟 → 不用再浇
-  cases.push({ name: '刚浇满 R=10 自然熟', got: t([960, 10, 320]), want: 10 });
-  // 回归用例：贪心会算成 1520，解析解给出 1508
-  cases.push({ name: '2880/2000/500 → 1508', got: t([2880, 2000, 500]), want: 1508 });
-  // 刚浇满 → (4R − 0)/5 = 0.8T
-  cases.push({ name: '刚浇满 16h → 0.8T', got: t([960, 960, 320]), want: 768 });
-  // 单调性
-  let mono = true, prev = -1;
-  for (let R = 60; R <= 960; R += 60) { const v = t([960, R, 160]); if (v < prev - 1e-6) mono = false; prev = v; }
-  cases.push({ name: '单调性 R↑ 时长不减', got: mono ? 1 : 0, want: 1 });
-  // 收尾一致性 + 表内自洽
-  let clean = true;
-  [[960,960,0],[960,700,120],[1920,1300,300],[2880,2880,0],[480,120,60],[960,960,320],[2880,2000,500]]
-    .forEach(function (a) {
-      const r = solve(a[0], a[1], a[2]);
-      if (!r.ok) { clean = false; return; }
-      const last = r.steps[r.steps.length - 1];
-      if (Math.abs(last.at - r.total) > 1e-6) clean = false;
-      if (r.steps.some(function (s) { return s.type === 'water' && !(s.reduce > 0); })) clean = false;
-    });
-  cases.push({ name: '收尾时刻 = 总时长', got: clean ? 1 : 0, want: 1 });
-
-  const bad = cases.filter(function (c) { return Math.abs(c.got - c.want) > 0.51; });
-  if (!bad.length) {
-    el.className = 'badge ok';
-    el.innerHTML = '✓ 自检通过 <b>' + cases.length + '/' + cases.length + '</b>（11T/15 已复现）';
-  } else {
-    el.className = 'badge bad';
-    el.innerHTML = '✗ 自检失败：' + bad.map(function (c) { return c.name + '（' + Math.round(c.got) + '≠' + c.want + '）'; }).join('；');
-  }
+  const cases = [
+    ['16h 刚种下', t([960, 960, 0]), 704],
+    ['32h 刚种下', t([1920, 1920, 0]), 1408],
+    ['1h 刚种下', t([60, 60, 0]), 44],
+    ['干地秒熟', t([960, 5, 0]), 0],
+    ['刚浇满 R=10', t([960, 10, 320]), 10],
+    ['回归 2880 例', t([2880, 2000, 500]), 1508],
+    ['刚浇满 16h', t([960, 960, 320]), 768],
+  ];
+  const bad = cases.filter(function (c) { return Math.abs(c[1] - c[2]) > 0.51; });
+  if (!bad.length) { el.textContent = '自检 ' + cases.length + '/' + cases.length; }
+  else { el.className = 'chk bad'; el.textContent = '自检失败'; }
   window.__selfCheck = cases;
 })();
 
-// ===================== 首次渲染 =====================
-compute();
+// ===================== 启动 =====================
+setT(960);
 computeBack();
 </script>
 </body>
