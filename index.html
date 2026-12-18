@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07c160">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>农场计算器 · 浇水成熟</title>
+<title>浇水大王 · 浇水成熟计算器</title>
 <style>
   :root{
     --bg:#f5f6f5;
@@ -177,6 +177,60 @@
   .inner select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--fill);color:var(--ink);padding:6px 8px}
   .inner b{color:var(--ink)}
 
+  /* 数据中心入口 */
+  .nav .dc{
+    position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer;
+    white-space:nowrap;display:flex;align-items:center;gap:4px;
+  }
+  .nav .dc:active{background:var(--fill)}
+
+  /* 数据中心整页 */
+  .sheet{position:fixed;inset:0;z-index:60;background:var(--bg);
+    display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+  .sheet[hidden]{display:none}
+  .sheet-head{position:relative;flex:0 0 auto;height:52px;display:flex;align-items:center;justify-content:center}
+  .sheet-head b{font-size:17px;font-weight:600}
+  .sheet-head button{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    width:36px;height:36px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);color:var(--ink2);font-size:16px;cursor:pointer;line-height:1;
+  }
+  .dc-tools{flex:0 0 auto;padding:0 14px 10px}
+  .dc-tools input{
+    width:100%;height:40px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0 12px;outline:none;
+  }
+  .dc-tools input:focus{border-color:var(--green)}
+  .dc-meta{font-size:12px;color:var(--ink3);line-height:1.6;margin:8px 2px 0}
+  .dc-sorts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .dc-sorts button{
+    height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer;
+  }
+  .dc-sorts button.on{background:var(--green-bg);border-color:var(--green);color:var(--green-d);font-weight:600}
+  .dc-wrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 14px 26px}
+  table.dc{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:var(--card);
+    border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.035)}
+  table.dc th,table.dc td{padding:9px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+  table.dc th{position:sticky;top:0;z-index:3;background:var(--card);color:var(--ink3);
+    font-weight:600;font-size:11.5px;cursor:pointer;user-select:none}
+  table.dc th:first-child,table.dc td:first-child{text-align:left;position:sticky;left:0;z-index:2;
+    background:var(--card);box-shadow:2px 0 0 var(--line)}
+  table.dc th:first-child{z-index:4}
+  table.dc td{border-bottom:1px solid var(--line)}
+  table.dc tr:last-child td{border-bottom:0}
+  table.dc tbody tr{cursor:pointer}
+  table.dc tbody tr:active td{background:var(--fill)}
+  table.dc .nm{display:flex;align-items:center;gap:6px;min-width:110px}
+  table.dc .nm i{font-style:normal;font-size:16px}
+  table.dc .nm em{font-style:normal;color:var(--ink3);font-size:11px;margin-left:2px}
+  table.dc .good{color:var(--green-d);font-weight:600}
+  .dc-empty{padding:26px 0;text-align:center;color:var(--ink3);font-size:13px}
+  .dc-foot{flex:0 0 auto;text-align:center;font-size:11.5px;color:var(--ink3);padding:8px 14px 12px;
+    border-top:1px solid var(--line);background:var(--bg)}
+
   footer{text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.9;margin-top:18px}
   footer a{color:var(--ink3)}
   .hide{display:none !important}
@@ -205,7 +259,8 @@ try {
 <body>
 
 <div class="nav">
-  <h1>农场计算器</h1>
+  <button class="dc" id="btnData">📊 数据中心</button>
+  <h1>浇水大王</h1>
   <button class="theme" id="btnTheme" aria-label="切换白天/夜间" title="切换白天/夜间">☀️</button>
 </div>
 
@@ -283,11 +338,26 @@ try {
   </div>
 </details>
 
-<footer>
-  <span class="chk" id="selfCheck">自检…</span><br>
-  <span style="display:block;margin-top:6px">单文件离线工具 · 不联网、不传数据</span>
-  <span style="opacity:.8">W = T/3 · 减时 (W−w)/4 · 门槛 10%W · 最优 S = (4R−(W−w))/5 · v2.3</span>
-</footer>
+
+<div class="sheet" id="dcSheet" hidden>
+  <div class="sheet-head">
+    <b>数据中心</b>
+    <button id="dcClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="dc-tools">
+    <input id="dcSearch" type="search" placeholder="搜作物名或等级，比如 玉米 / 60" autocomplete="off">
+    <div class="dc-sorts" id="dcSorts">
+      <button data-sort="lv" class="on">等级</button>
+      <button data-sort="incH">收益/h</button>
+      <button data-sort="expH">经验/h</button>
+      <button data-sort="t">时间</button>
+      <button data-sort="total">总价</button>
+    </div>
+    <div class="dc-meta" id="dcMeta"></div>
+  </div>
+  <div class="dc-wrap" id="dcWrap"></div>
+  <div class="dc-foot">点一行 → 直接拿它算浇水方案 · 左右滑动看更多列</div>
+</div>
 
 <noscript>
   <section class="card" style="border:1px solid var(--amber-line);background:var(--amber-bg)">
@@ -480,45 +550,103 @@ function greedy(T, R, w, cap, minEvap, p, out) {
 }
 // ===== CORE_END =====
 
-// ===================== 作物库（gzchenjin2/hokfarming 的真实数据） =====================
-const CROPS = [
-  {lv:1,  e:'🌾', n:'小麦',   t:30},
-  {lv:2,  e:'🥕', n:'胡萝卜', t:120},
-  {lv:3,  e:'🍅', n:'番茄',   t:300},
-  {lv:5,  e:'🍄', n:'蘑菇',   t:1200},
-  {lv:6,  e:'🥔', n:'土豆',   t:3600},
-  {lv:8,  e:'🌽', n:'玉米',   t:28800,  best:'新手核心'},
-  {lv:10, e:'🍓', n:'草莓',   t:57600,  best:'长线挂机'},
-  {lv:12, e:'🌻', n:'向日葵', t:3600,   best:'中期过渡'},
-  {lv:14, e:'🫑', n:'青椒',   t:28800,  best:'常规睡前'},
-  {lv:16, e:'🧄', n:'大蒜',   t:57600,  best:'长线挂机'},
-  {lv:18, e:'🍌', n:'香蕉',   t:57600,  best:'经验黑洞'},
-  {lv:20, e:'🫐', n:'蓝莓',   t:115200, best:'超长线冲级'},
-  {lv:22, e:'🥒', n:'黄瓜',   t:3600,   best:'黄金性价比'},
-  {lv:24, e:'🍆', n:'茄子',   t:28800,  best:'睡前优选'},
-  {lv:26, e:'🎃', n:'南瓜',   t:57600},
-  {lv:28, e:'🍊', n:'柚子',   t:57600,  best:'经验黑洞'},
-  {lv:30, e:'🥬', n:'卷心菜', t:115200, best:'纯挂机冲级'},
-  {lv:32, e:'🌱', n:'萝卜',   t:3600,   best:'性价比'},
-  {lv:34, e:'🍇', n:'葡萄',   t:28800,  best:'进阶睡前'},
-  {lv:36, e:'🥗', n:'生菜',   t:57600},
-  {lv:38, e:'🍉', n:'西瓜',   t:57600,  best:'经验黑洞'},
-  {lv:40, e:'🌶️', n:'辣椒',  t:115200, best:'纯挂机冲级'},
-  {lv:42, e:'🧅', n:'洋葱',   t:3600,   best:'最强1小时'},
-  {lv:44, e:'🥦', n:'花菜',   t:28800,  best:'睡前真神'},
-  {lv:46, e:'🥜', n:'花生',   t:57600,  best:'长线天花板'},
-  {lv:48, e:'🍈', n:'木瓜',   t:57600,  best:'经验黑洞'},
-  {lv:50, e:'🌾', n:'荞麦',   t:115200, best:'终极冲级'},
-  {lv:51, e:'🥬', n:'莴笋',   t:3600,   best:'最强1小时'},
-  {lv:52, e:'🍒', n:'红枣',   t:28800,  best:'睡前优选'},
-  {lv:53, e:'☁️', n:'棉花',  t:57600},
-  {lv:54, e:'🍊', n:'橘子',   t:57600,  best:'极致金币'},
-  {lv:55, e:'🍍', n:'菠萝',   t:115200, best:'超长线'},
-  {lv:56, e:'🫛', n:'四季豆', t:3600,   best:'性价比之王'},
-  {lv:57, e:'🍈', n:'冬瓜',   t:28800,  best:'8小时高收益'},
-  {lv:58, e:'🍑', n:'李子',   t:57600,  best:'长线真神'},
-  {lv:59, e:'⭐️', n:'杨桃',  t:57600,  best:'金币天花板'},
+// ===================== 作物库（来自「农场小助·数据中心」截图 2026-12-17） =====================
+// [等级, 图标, 名称, 时间(秒), 成本, 单价, 产量, 总价, 满级总价, 经验, 收益/h, 经验/h, 满级级别, 变异种类]
+const CROP_ROWS = [
+  [1,   '🌾', '小麦',      30,     0,    1,    3,    3,       6,      1,     360,   120,  2,  1],
+  [2,   '🥕', '胡萝卜',    120,    1,    2,    5,    10,      20,     6,     270,   180,  3,  1],
+  [3,   '🍅', '番茄',      300,    2,    5,    5,    25,      50,     15,    276,   180,  3,  1],
+  [5,   '🍄', '蘑菇',      1200,   11,   14,   10,   140,     280,    60,    387,   180,  6,  1],
+  [6,   '🥔', '土豆',      3600,   35,   46,   10,   460,     920,    180,   425,   180,  6,  1],
+  [8,   '🌽', '玉米',      28800,  266,  342,  10,   3420,    6840,   1526,  394,   191,  6,  1],
+  [10,  '🍓', '草莓',      57600,  457,  293,  20,   5860,    11720,  3139,  338,   196,  6,  1],
+  [12,  '🌻', '向日葵',    3600,   36,   24,   20,   480,     960,    202,   444,   202,  10, 2],
+  [14,  '🫑', '青椒',      28800,  274,  141,  25,   3525,    7050,   1656,  406,   207,  10, 2],
+  [16,  '🧄', '大蒜',      57600,  453,  201,  30,   6030,    12060,  3398,  349,   212,  10, 2],
+  [18,  '🍌', '香蕉',      57600,  1812, 483,  40,   19320,   38640,  1,     1094,  0,    10, 2],
+  [20,  '🫐', '蓝莓',      115200, 675,  450,  20,   9000,    18000,  7142,  260,   223,  10, 3],
+  [22,  '🥒', '黄瓜',      3600,   41,   22,   25,   550,     1100,   229,   509,   229,  10, 2],
+  [24,  '🍆', '茄子',      28800,  308,  274,  15,   4110,    8220,   1872,  475,   234,  10, 2],
+  [26,  '🎃', '南瓜',      57600,  507,  705,  10,   7050,    14100,  3830,  409,   239,  10, 2],
+  [28,  '🍊', '柚子',      57600,  2030, 902,  25,   22550,   45100,  1,     1283,  0,    10, 2],
+  [30,  '🥬', '卷心菜',    115200, 756,  525,  20,   10500,   21000,  8006,  305,   250,  10, 3],
+  [32,  '🥬', '白萝卜',    3600,   48,   67,   10,   670,     1340,   256,   622,   256,  10, 2],
+  [34,  '🍇', '葡萄',      28800,  359,  166,  30,   4980,    9960,   2088,  578,   261,  10, 2],
+  [36,  '🥗', '生菜',      57600,  590,  428,  20,   8560,    17120,  4262,  498,   266,  10, 2],
+  [38,  '🍉', '西瓜',      57600,  2362, 1370, 20,   27400,   54800,  1,     1565,  0,    10, 2],
+  [40,  '🌶️', '辣椒',     115200, 879,  638,  20,   12760,   25520,  8870,  371,   277,  10, 3],
+  [42,  '🧅', '洋葱',      3600,   54,   26,   30,   780,     1560,   283,   726,   283,  10, 3],
+  [44,  '🥦', '花菜',      28800,  405,  392,  15,   5880,    11760,  2304,  684,   288,  10, 2],
+  [45,  '🥝', '猕猴桃',    115200, 934,  690,  20,   13800,   27600,  9300,  402,   291,  10, 3],
+  [46,  '🥜', '花生',      57600,  664,  201,  50,   10050,   20100,  4694,  587,   293,  10, 2],
+  [48,  '🍈', '木瓜',      57600,  2658, 806,  40,   32240,   64480,  1,     1849,  0,    10, 2],
+  [50,  '🌾', '荞麦',      115200, 990,  750,  20,   15000,   30000,  9734,  438,   304,  10, 3],
+  [51,  '🥬', '莴笋',      3600,   62,   31,   30,   930,     1860,   310,   868,   310,  10, 2],
+  [52,  '🍒', '红枣',      28800,  465,  141,  50,   7050,    14100,  2520,  823,   315,  10, 2],
+  [53,  '☁️', '棉花',     57600,  761,  302,  40,   12080,   24160,  5126,  707,   320,  10, 2],
+  [54,  '🍊', '橘子',      57600,  3045, 644,  60,   38640,   77280,  1,     2225,  0,    10, 2],
+  [55,  '🍍', '菠萝',      115200, 1134, 900,  20,   18000,   36000,  10598, 527,   331,  10, 3],
+  [56,  '🫛', '四季豆',    3600,   69,   11,   100,  1100,    2200,   337,   1031,  337,  10, 2],
+  [57,  '🍈', '冬瓜',      28800,  518,  822,  10,   8220,    16440,  2736,  963,   342,  10, 2],
+  [58,  '🍑', '李子',      57600,  846,  470,  30,   14100,   28200,  5558,  828,   347,  10, 2],
+  [59,  '⭐', '杨桃',      57600,  3383, 1504, 30,   45120,   90240,  1,     2609,  0,    10, 2],
+  [60,  '🍐', '梨子',      115200, 1260, 1050, 20,   21000,   42000,  11462, 617,   358,  10, 3],
+  [61,  '🎋', '甘蔗',      3600,   57,   75,   15,   1125,    2250,   364,   1068,  364,  10, 3],
+  [62,  '🪴', '葫芦',      28800,  428,  420,  20,   8400,    16800,  2952,  997,   369,  10, 3],
+  [63,  '🍑', '桃子',      57600,  697,  288,  50,   14400,   28800,  5990,  856,   374,  10, 3],
+  [64,  '🍋', '柠檬',      57600,  2790, 1152, 40,   46080,   92160,  1,     2706,  0,    10, 3],
+  [65,  '🍒', '樱桃',      115200, 874,  1080, 20,   21600,   43200,  12326, 648,   385,  10, 4],
+  [66,  '🍇', '桑葚',      3600,   64,   11,   125,  1375,    2750,   391,   1311,  391,  10, 3],
+  [67,  '🍊', '杏子',      28800,  478,  168,  60,   10080,   20160,  3168,  1200,  396,  10, 3],
+  [68,  '🍈', '哈密瓜',    57600,  777,  864,  20,   17280,   34560,  6422,  1031,  401,  10, 3],
+  [69,  '🍑', '枇杷',      57600,  3110, 691,  80,   55280,   110560, 1,     3261,  0,    10, 3],
+  [70,  '🏮', '灯笼果',    115200, 974,  1108, 20,   22160,   44320,  13190, 662,   412,  10, 4],
+  [71,  '🫐', '树莓',      3600,   72,   12,   135,  1620,    3240,   418,   1548,  418,  10, 3],
+  [72,  '🥭', '芒果',      28800,  544,  399,  30,   11970,   23940,  3384,  1428,  423,  10, 3],
+  [73,  '🍇', '山竹',      57600,  881,  513,  40,   20520,   41040,  6854,  1227,  428,  10, 3],
+  [74,  '🍎', '山楂',      57600,  3525, 1094, 60,   65640,   131280, 1,     3882,  0,    10, 3],
+  [75,  '🪷', '莲花',      115200, 1104, 1286, 20,   25720,   51440,  14054, 769,   439,  10, 4],
+  [76,  '☕', '咖啡豆',    3600,   81,   18,   107,  1926,    3852,   445,   1845,  445,  10, 3],
+  [77,  '🍈', '火龙果',    28800,  610,  357,  40,   14280,   28560,  3600,  1709,  450,  10, 3],
+  [78,  '🍎', '石榴',      57600,  1026, 612,  40,   24480,   48960,  7286,  1466,  455,  10, 3],
+  [79,  '🥑', '牛油果',    57600,  4104, 1306, 60,   78360,   156720, 1,     4641,  0,    10, 3],
+  [80,  '🪻', '龙胆花',    115200, 1200, 1478, 20,   29560,   59120,  15000, 886,   469,  10, 4],
+  [81,  '🌵', '仙人掌果',  3600,   89,   27,   80,   2160,    4320,   512,   2071,  512,  10, 3],
+  [82,  '🥥', '椰子',      28800,  657,  410,  40,   16400,   32800,  4140,  1968,  518,  10, 3],
+  [83,  '🍒', '荔枝',      57600,  1127, 703,  40,   28120,   56240,  8379,  1687,  524,  10, 3],
+  [84,  '🌺', '百合',      57600,  3605, 1126, 80,   90080,   180160, 1,     5405,  0,    10, 3],
+  [85,  '🎍', '笋',        115200, 1361, 1700, 20,   34000,   68000,  17250, 1020,  539,  10, 4],
+  [86,  '🥒', '丝瓜',      3600,   102,  63,   40,   2520,    5040,   589,   2418,  589,  10, 3],
+  [87,  '🥦', '花椰菜',    28800,  756,  472,  40,   18880,   37760,  4761,  2266,  595,  10, 3],
+  [88,  '🫐', '蔓越莓',    57600,  1295, 809,  40,   32360,   64720,  9636,  1942,  602,  10, 3],
+  [89,  '🌸', '洋桔梗',    57600,  4146, 863,  120,  103560,  207120, 1,     6213,  0,    10, 3],
+  [90,  '🫚', '生姜',      115200, 1565, 1955, 20,   39100,   78200,  19838, 1173,  620,  10, 4],
+  [91,  '🥬', '白菜',      3600,   118,  36,   80,   2880,    5760,   678,   2762,  678,  10, 3],
+  [92,  '🍐', '番石榴',    28800,  869,  271,  80,   21680,   43360,  5476,  2601,  685,  10, 3],
+  [93,  '🍅', '柿子',      57600,  1490, 930,  40,   37200,   74400,  11082, 2232,  693,  10, 3],
+  [94,  '💜', '紫绣球',    57600,  4768, 1986, 60,   119160,  238320, 1,     7150,  0,    10, 3],
+  [95,  '🌼', '昙花',      115200, 1800, 2249, 20,   44980,   89960,  22814, 1349,  713,  10, 4],
+  [96,  '🍠', '雪莲果',    3600,   135,  42,   80,   3360,    6720,   780,   3225,  780,  10, 3],
+  [97,  '🥬', '羽衣甘蓝',  28800,  1000, 624,  40,   24960,   49920,  6298,  2995,  787,  10, 3],
+  [98,  '🍇', '龙眼',      57600,  1713, 1070, 40,   42800,   85600,  12745, 2568,  797,  10, 3],
+  [99,  '🪻', '鸢尾花',    57600,  5483, 1142, 120,  137040,  274080, 1,     8222,  0,    10, 3],
+  [100, '🌸', '芍药',      115200, 2070, 2586, 20,   51720,   103440, 26237, 1552,  820,  10, 4],
+  [102, '🫒', '秋葵',      57600,  1953, 813,  60,   48780,   97560,  14529, 2927,  908,  10, 3],
+  [104, '🪻', '风信子',    57600,  6251, 1953, 80,   156240,  312480, 1,     9374,  0,    10, 3],
+  [106, '🍠', '甜菜',      57600,  2207, 1378, 40,   55120,   110240, 16418, 3307,  1026, 10, 3],
+  [108, '🍒', '枸杞',      57600,  7063, 1471, 120,  176520,  353040, 1,     10591, 0,    10, 3],
+  [110, '🌾', '高粱',      57600,  2471, 618,  100,  61800,   123600, 18388, 3708,  1149, 10, 3],
+  [112, '🌷', '郁金香',    57600,  7911, 2471, 80,   197680,  395360, 1,     11861, 0,    10, 3],
+  [114, '🍠', '紫薯',      57600,  2743, 1142, 60,   68520,   137040, 20411, 4111,  1276, 10, 3],
+  [116, '🍊', '金桔',      57600,  8781, 2195, 100,  219500,  439000, 1,     13170, 0,    10, 3],
+  [118, '🧅', '大葱',      57600,  3018, 1257, 60,   75420,   150840, 22452, 4525,  1403, 10, 3],
+  [120, '🥭', '百香果',    57600,  9659, 2012, 120,  241440,  482880, 1,     14486, 0,    10, 3],
 ];
+
+const CROPS = CROP_ROWS.map(function (r) {
+  return { lv:r[0], e:r[1], n:r[2], t:r[3], cost:r[4], price:r[5], yld:r[6],
+           total:r[7], maxTotal:r[8], exp:r[9], incH:r[10], expH:r[11], maxLv:r[12], mut:r[13] };
+});
 
 // ===================== 工具 =====================
 const $ = function (s) { return document.querySelector(s); };
@@ -541,6 +669,11 @@ function fmtDur(min) {
   return (neg ? '−' : '') + out.join('');
 }
 function fmtClock(d) { const t = d instanceof Date ? d : new Date(d); return pad(t.getHours()) + ':' + pad(t.getMinutes()); }
+function timeLabel(sec) {
+  if (sec < 60) return sec + 's';
+  if (sec < 3600) return (sec / 60) + 'm';
+  return (sec / 3600) + 'h';
+}
 function fmtMD(ts) { const d = ts instanceof Date ? ts : new Date(ts); return (d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + fmtClock(d); }
 function fmtWhen(ts, base) {
   const d = new Date(ts), b = new Date(base);
@@ -577,8 +710,8 @@ let tickTimer = null;
     og.label = k + '（' + heads[k].length + ' 种）';
     heads[k].forEach(function (c) {
       const o = document.createElement('option');
-      o.value = c.t;
-      o.textContent = c.e + ' ' + c.n + ' · Lv' + c.lv + (c.best ? ' · ' + c.best : '');
+      o.value = c.lv;
+      o.textContent = c.e + ' ' + c.n + ' · Lv' + c.lv + ' · ' + timeLabel(c.t);
       og.appendChild(o);
     });
     sel.appendChild(og);
@@ -606,8 +739,10 @@ $('#tChips').addEventListener('click', function (e) {
 
 $('#crop').addEventListener('change', function () {
   if (!this.value) return;
-  setT(Number(this.value) / 60);
-  setMin($('#rH'), $('#rM'), Number(this.value) / 60);
+  const c = CROPS.filter(function (x) { return x.lv === Number(this.value); }.bind(this))[0];
+  if (!c) return;
+  setT(c.t / 60);
+  setMin($('#rH'), $('#rM'), c.t / 60);
   compute();
 });
 
@@ -832,6 +967,111 @@ function computeBack() {
 $('#targetTime').addEventListener('input', computeBack);
 $('#targetDay').addEventListener('change', computeBack);
 
+// ===================== 数据中心 =====================
+const dc = { key: 'lv', dir: 1, q: '' };
+
+function dcList() {
+  const q = dc.q.trim();
+  let list = CROPS.filter(function (c) {
+    return !q || c.n.indexOf(q) >= 0 || String(c.lv) === q;
+  });
+  list = list.slice().sort(function (a, b) {
+    const d = (a[dc.key] - b[dc.key]) * dc.dir;
+    return d || a.lv - b.lv;
+  });
+  return list;
+}
+
+function dcChips() {
+  document.querySelectorAll('#dcSorts button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.sort === dc.key);
+  });
+}
+
+function dcRender() {
+  const list = dcList();
+  const wrap = $('#dcWrap');
+  if (!list.length) {
+    wrap.innerHTML = '<div class="dc-empty">没有匹配的作物</div>';
+    return;
+  }
+  const head = '<tr>' +
+    '<th data-sort="lv">等级 / 作物</th>' +
+    '<th data-sort="t">时间</th>' +
+    '<th data-sort="incH">收益/h</th>' +
+    '<th data-sort="expH">经验/h</th>' +
+    '<th data-sort="cost">成本</th>' +
+    '<th data-sort="price">单价</th>' +
+    '<th data-sort="yld">产量</th>' +
+    '<th data-sort="total">总价</th>' +
+    '<th data-sort="maxTotal">满级总价</th>' +
+    '<th data-sort="exp">经验</th>' +
+    '<th data-sort="maxLv">满级级别</th>' +
+    '<th data-sort="mut">变异种类</th>' +
+    '</tr>';
+  const body = list.map(function (c) {
+    return '<tr data-lv="' + c.lv + '">' +
+      '<td><span class="nm"><i>' + c.e + '</i>' + c.n + '<em>Lv' + c.lv + '</em></span></td>' +
+      '<td>' + timeLabel(c.t) + '</td>' +
+      '<td class="good">' + c.incH + '</td>' +
+      '<td>' + c.expH + '</td>' +
+      '<td>' + c.cost + '</td>' +
+      '<td>' + c.price + '</td>' +
+      '<td>' + c.yld + '</td>' +
+      '<td>' + c.total + '</td>' +
+      '<td>' + c.maxTotal + '</td>' +
+      '<td>' + c.exp + '</td>' +
+      '<td>' + c.maxLv + '</td>' +
+      '<td>' + c.mut + '</td>' +
+      '</tr>';
+  }).join('');
+  wrap.innerHTML = '<table class="dc"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  $('#dcMeta').textContent = '共 ' + CROPS.length + ' 种作物，当前显示 ' + list.length + ' 种';
+}
+
+function dcSort(key) {
+  if (dc.key === key) dc.dir *= -1;
+  else { dc.key = key; dc.dir = key === 'lv' ? 1 : -1; }
+  dcChips();
+  dcRender();
+}
+
+function dcOpen() {
+  $('#dcSheet').hidden = false;
+  document.body.style.overflow = 'hidden';
+  dcRender();
+}
+function dcClose() {
+  $('#dcSheet').hidden = true;
+  document.body.style.overflow = '';
+}
+
+$('#btnData').addEventListener('click', dcOpen);
+$('#dcClose').addEventListener('click', dcClose);
+$('#dcSearch').addEventListener('input', function () { dc.q = this.value; dcRender(); });
+$('#dcSorts').addEventListener('click', function (e) {
+  const b = e.target.closest('button'); if (!b) return;
+  dcSort(b.dataset.sort);
+});
+$('#dcWrap').addEventListener('click', function (e) {
+  const th = e.target.closest('th[data-sort]');
+  if (th) { dcSort(th.dataset.sort); return; }
+  const tr = e.target.closest('tr[data-lv]');
+  if (!tr) return;
+  const lv = Number(tr.dataset.lv);
+  const c = CROPS.filter(function (x) { return x.lv === lv; })[0];
+  if (!c) return;
+  $('#crop').value = String(c.lv);
+  setT(c.t / 60);
+  setMin($('#rH'), $('#rM'), c.t / 60);
+  dcClose();
+  compute();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !$('#dcSheet').hidden) dcClose();
+});
+
 // ===================== 白天 / 夜间 =====================
 (function theme() {
   const btn = document.getElementById('btnTheme');
@@ -873,8 +1113,10 @@ $('#targetDay').addEventListener('change', computeBack);
     ['刚浇满 16h', t([960, 960, 320]), 768],
   ];
   const bad = cases.filter(function (c) { return Math.abs(c[1] - c[2]) > 0.51; });
-  if (!bad.length) { el.textContent = '自检 ' + cases.length + '/' + cases.length; }
-  else { el.className = 'chk bad'; el.textContent = '自检失败'; }
+  if (el) {
+    if (!bad.length) { el.textContent = '自检 ' + cases.length + '/' + cases.length; }
+    else { el.className = 'chk bad'; el.textContent = '自检失败'; }
+  }
   window.__selfCheck = cases;
 })();
 
